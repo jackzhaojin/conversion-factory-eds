@@ -4,9 +4,12 @@ time: "00:21"
 platform: claude-ai
 model: claude-opus-4-8
 topic: conversion-factory-eds-agentic-architecture
-tags: [agentic-ai, aem-eds, agent-sdk, multi-agent, ab-testing, monorepo]
-prompt_count: 12
+tags: [agentic-ai, aem-eds, agent-sdk, multi-agent, ab-testing, monorepo, code-experimentation, eds-experimentation-plugin, css-vs-js, promote-retire]
+prompt_count: 17
 status: in-progress
+sessions:
+  - { n: 1, platform: claude-ai, date: 2026-06-01, prompts: "1-12", focus: "architecture design end-to-end" }
+  - { n: 2, platform: claude-code, date: 2026-05-31, prompts: "13-17", focus: "code-vs-content boundary, native-plugin research, runtime model, promote-or-retire" }
 ---
 
 # Conversion Factory — Agentic Block Evolution on EDS — Conversation Log
@@ -205,6 +208,79 @@ status: in-progress
 
 ---
 
-**Session summary**: 12 prompts. Designed the Conversion Factory architecture end-to-end for an adaptTo() 2026 talk — settled the artifact-chain-in-git model, the git/database storage split, two-tempo feedback loops, three-exit human review gate, Option A (gated) self-improvement, decorate-time A/B serving, theoretical-revenue framing, and single-repo/three-runtime structure. Produced two diagrams (drawio + SVG, latest is conversion-factory.svg). Open thread: where the Agent SDK executes.
+**Session 1 summary**: 12 prompts. Designed the Conversion Factory architecture end-to-end for an adaptTo() 2026 talk — settled the artifact-chain-in-git model, the git/database storage split, two-tempo feedback loops, three-exit human review gate, Option A (gated) self-improvement, decorate-time A/B serving, theoretical-revenue framing, and single-repo/three-runtime structure. Produced two diagrams (drawio + SVG, latest is conversion-factory.svg). Open thread: where the Agent SDK executes.
 
 <!-- The /log invocation that triggered this file is not itself logged, so the live chat has one more user turn than prompt_count reflects. -->
+
+---
+
+## Session 2: Code-vs-content boundary, native-plugin research, runtime model
+
+**Date**: 2026-05-31 · **Platform**: Claude Code (CLI) · **Model**: claude-opus-4-8 (1M)
+**Context**: Repo cloned into `conversion-factory-eds`; the three Session-1 artifacts (PRD, this log, SVG) copied into `ai-docs/2026-05-31-init/`. This session pressure-tested the *scope* of the experiment unit and produced the §2.11–2.14 PRD additions. (Several file-admin turns — clone, inverting AGENTS.md↔CLAUDE.md, `.hlxignore`/`.gitignore` for `local-only` + `ai-docs`, making the repo private — are omitted as non-design.)
+
+---
+
+### Prompt 13: Can the technique apply to all 10 blocks / new blocks automatically?
+
+**Inputs**: text only (after reading all three artifacts into context)
+
+> if i have 10 blocks in my demo repo, can i reasonably apply the same technique to all the blocks and new blocks automatically? or is that just not a reasonable thing i can do
+
+→ Response: Split the answer — the **mechanism** generalizes (serving, bucketing, RUM tagging, agent pipeline, PR shape are block-agnostic; a new block inherits the factory for free via a convention it opts into), but the **judgment** does not (objective function is per-block; not all blocks are conversion targets; 10 concurrent A/Bs fragment statistical power and contradict the single-challenger thesis).
+→ Action: Reframed "applies to all blocks" as *the trigger is eligible to pick any block; it runs one challenger by signal* — serialized, not fanned out. New blocks join the candidate pool automatically (mechanism); the system never runs them all at once (thesis). Onboarding = a lightweight per-block manifest (`eligible`, `objective`, `guardrails`) the agent can draft for human approval. Tied to §6 "generality is told, not shown."
+→ Tools: none
+
+---
+
+### Prompt 14: Should this be non-block / global — `styles.css` or default content?
+
+**Inputs**: text only; asked for EDS + da.live research
+
+> should we just have this thing be at a non block level and even global level? like open it up to style.css or default content modification? based on all you've read, and do some research on eds and da.live
+
+→ Response: Researched the native `adobe/aem-experimentation` plugin + da.live. Recommended **no** to both global and default-content — and showed the restraint *is* the moat. Native plugin already owns the content row at page granularity; expanding there duplicates Adobe + breaks the git-native model + contradicts the thesis. Global CSS is LCP-critical with site-wide blast radius that destroys clean attribution.
+→ Action: Introduced the two-axis map (content vs code × instance/section/global); located the factory's moat at **code × block**; recommended scoped CSS tokens instead of global stylesheet; framed global/content as *deliberate non-goals* (rigor, not limitation). Offered PRD §2.11.
+→ Tools: WebSearch ×2, WebFetch ×2 (aem.live/docs/experimentation, aem-experimentation/experiments.md, experimentation-framework, da.live structured content)
+
+---
+
+### Prompt 15: "Adobe's experiment is content only, not code" — research deeper; can we do code?
+
+**Inputs**: text only
+
+> adobe's experiement is still content only and not code though - but do deeper research on this, i think we can do somethign similar but with code?
+
+→ Response: Deeper research confirmed it: native experiments are **document-routing** — a variant is always a separate authored page in `/experiments/<id>/`, selected by routing; code only appears as a second-order effect of authoring a different *pre-existing* block. Validated the user's instinct strongly.
+→ Action: Named the **EDS axiom** ("content is the variable, code is the global constant") and the factory's **inversion** (code becomes the variable, selected at decorate time, content fixed, experiment invisible to authors). Built the native-vs-factory comparison table. Key strategic move: **reuse Adobe's RUM measurement convention** (`experiment-<name>`/`variant-<name>` body classes), replace *only* selection + generation. Offered §2.11 framing + "extending the measurement convention down to the code layer."
+→ Tools: WebFetch ×4 (aem-experimentation README, experiments.md, aem.live experimentation steps, experienceleague framework)
+
+---
+
+### Prompt 16: If a variant is a CSS change, does it have to be JS for the experiment to run?
+
+**Inputs**: text only
+
+> code could be .css or .js, if it's .css and it's a code change, does it have to be js for the experimentation to go?
+
+→ Response: No — separated **selection** from **payload**. The selection layer must be a thin shared JS shim (CSS can't hash a visitor ID, persist, or beacon), written once and reused; the variant *payload* can be 100% CSS. CSS-only is the **cleanest** code experiment (tiny, can't throw, trivial rollback).
+→ Action: Established **"CSS toggles; JS branches"** (CSS = load-both-and-toggle inert rules; JS = branch/execute one path, not run-both-and-disable); **one class does three jobs** (selection marker + RUM tag + CSS gate), set eagerly before LCP paint or FOUC becomes CLS. Builder taxonomy: CSS-only (visual) / JS (behavioral) / mixed — prefer CSS-only. Stressed a CSS variant is *still a code experiment* (git-diffable, PR-reviewed). → PRD §2.12.
+→ Tools: none
+
+---
+
+### Prompt 17: Baseline-default, both loaded, trigger enable/disable on A/B? + promote to permanent fixture
+
+**Inputs**: text only
+
+> do we have the default baseline where experimentation doesn't do anything, but then a diff set of code applies that's .css and .js loaded on pageload, and the trigger will enable/disable it based on its a/b?
+>
+> not cumulative is right, if it's good it should be made into the permanent fixture after its conversion, update that too to the process
+
+→ Response: Confirmed the runtime model and refined two words. "Enable/disable" is literal for CSS but JS **branches**. "Trigger" conflates three distinct switches — **experiment config** (active?), **per-visitor selector** (which bucket, eager), **agentic trigger** (when to author next, offline) — at three tempos.
+→ Action: Specified the **promote-or-retire lifecycle**: every experiment collapses back to one code path — **promote** (variant *becomes the new permanent baseline*, replacing control; old baseline deleted; the site ratchets upward) or **retire** (variant removed, baseline remains, fast-loop auto-rollback). Established **not cumulative** (no graveyard of dormant variants; baseline is a moving, monotonically-improving target). User explicitly asked to write promotion-to-permanent-fixture into the process. → PRD §2.13; updated §2.5, §3 `result.md` row, §4.1/4.2/4.5, §5 step 4.
+→ Tools: none (PRD/log/SVG edits applied after)
+
+---
+
+**Session 2 summary**: 5 design prompts (13–17). Locked the **code-not-content** boundary as the talk's wedge, grounded in research showing Adobe's native plugin is document-routing. Named the EDS-axiom inversion. Specified the runtime model (three switches; CSS-toggles-vs-JS-branches; eager class set before paint; baseline as fail-safe default) and the **promote-or-retire lifecycle** where winners become permanent fixtures and overhead is never cumulative. Decided to **reuse Adobe's RUM measurement convention** and own only selection + generation. Wrote all of it into the PRD as §2.11–2.14 plus updates to §2.5/§3/§4/§5, and updated this log and `conversion-factory.svg`. Open thread (still): where the Agent SDK executes.
