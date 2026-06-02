@@ -39,7 +39,7 @@ Within a cycle, the agents do **not** pass data through a message bus or a datab
 | Phase | What happens | Who acts | Produces |
 |---|---|---|---|
 | **1 — Generate the PR** | Coordinator forms a theory and orchestrates the 4 agents on a branch/worktree; AI opens the PR | Coordinator (hub) + 4 agents | a PR (variant code + markdown files) |
-| **2 — Review + live A/B** | Human + Claude Code refine the PR on the branch, human merges; deploy via the test/experiment framework; live A/B; RUM measures the delta | Human + Claude Code; then the test framework | `result.md` (is the change actually better?) |
+| **2 — Review + live A/B** | Human + Claude Code refine the PR on the branch, human merges; deploy via the test/experiment framework; live A/B; RUM measures the delta; an agent draws the conclusion and routes the outcome | Human + Claude Code; then the test framework; then the conclusion agent | `result.md` + the agentic promote/retire decision |
 | **3 — Promote to permanent** | If the delta is positive, a **separate, real PR** merges the winner into the core codebase; its own review & merge gate | Human (reviews & merges the promotion PR) | the new **permanent baseline** |
 | **4 — Retrospective (slow loop)** | Across many cycles, learn patterns; open a gated PR against the agent instructions; updated instructions feed back into how the coordinator reasons | Retrospective agent + human gate | `findings.md` → updated agent instructions |
 
@@ -192,7 +192,15 @@ This is deliberately **simple — not over-engineered**. The AI opened the PR; n
 - **Live traffic** runs the A/B; **RUM measures the delta** against the composite objective function (§3.4).
 - **`result.md`** records the outcome: *did the change actually beat baseline?* — delta vs projection, `realized_revenue` vs theoretical, significance, and the terminal decision.
 
-### 5.3 Terminal decision
+### 5.3 Agentic conclusion — interpret the delta
+
+- An **agentic-conclusion step** reads `result.md` + the live RUM tallies and judges significance against the **pre-defined threshold** (§3.4) — no calling it early on insufficient samples.
+- **The artifact records; the agent decides.** `result.md` is the data; the agent draws the terminal conclusion (promote vs retire) from it rather than the artifact appearing to branch on its own.
+- It **routes the outcome**: promote → Phase 3, retire → discard the variant — and the result feeds the Phase 4 slow loop **regardless** of which way it went.
+
+### 5.4 Terminal outcomes
+
+Driven by the conclusion agent (§5.3):
 
 - **Positive, significant delta → Phase 3** (promote to permanent).
 - **Negative / inconclusive → retire.** The variant is removed; baseline remains. This is the only branch that does **not** advance to Phase 3.
@@ -240,7 +248,7 @@ Each step produces a durable, human-readable artifact in git that the next step 
 | `observation.md` | 1 | Analyst | block identity, RUM performance, gap vs objective function |
 | `hypothesis.md` | 1 | Architect + Theorist | testable theory, projected delta, `evidence_basis: measured \| reasoned`, `theoretical_revenue` (projected $/yr) |
 | `verdict.md` | 1 | Validator | Lighthouse, accessibility, visual-regression results, pass/fail |
-| `result.md` | 2 | Measurement (post-deploy) | did the theory hold, delta vs projection, `realized_revenue` vs theoretical, `significance: insufficient_data \| significant \| inconclusive`, rollback trigger state, terminal outcome: **`promote`** → Phase 3 \| **`retire`** |
+| `result.md` | 2 | Measurement (post-deploy) | did the theory hold, delta vs projection, `realized_revenue` vs theoretical, `significance: insufficient_data \| significant \| inconclusive`, rollback trigger state, terminal outcome: **`promote`** → Phase 3 \| **`retire`** — the outcome is **drawn by the agentic-conclusion step** (§5.3), not by the artifact itself |
 | `findings.md` | 4 | Retrospective | patterns across N cycles, what humans kept challenging, proposed instruction changes |
 
 **Honesty fields that are non-negotiable:**

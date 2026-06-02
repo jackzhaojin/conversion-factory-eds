@@ -100,6 +100,33 @@
 → Response: Created this prompt log.
 → Action: Created prompt-log-2026-06-01-0-diagram-rework-3phase-hub-coordinator.md. ✅
 
+---
+
+### Prompt 10: Commit the work (8:04 PM)
+
+> /jack-git-commit
+
+→ Response: Committed the diagram rework and PRD restructure (docs(architecture): rework diagram to coordinator hub + 4-phase model).
+→ Action: Commit c0ac09d on main. ✅
+
+---
+
+### Prompt 11: Regenerate PNG from my edited Excalidraw, see if you like it (10:49 PM)
+
+> OK cool - i modified '/Users/jackjin/dev/conversion-factory-eds/ai-docs/2026-05-31-init/conversion-factory.excalidraw', can you generate the png again and see if you like my version more?
+
+→ Response: Regenerated the PNG from the user's edited source; user had added a red "Agentic Conclusion from data" node in Phase 2 — agreed it was an improvement.
+→ Action: Re-exported conversion-factory.png from Excalidraw. ✅
+
+---
+
+### Prompt 12: Three parallel subtasks — PRD, Excalidraw skill lessons, convo log (11:01 PM)
+
+> ya let's do the following in parallel, update '/Users/jackjin/dev/conversion-factory-eds/ai-docs/2026-05-31-init/conversion-factory-PRD.md', and also update '/Users/jackjin/dev/jack-dev-server-configs/local/claude-settings/skills/excalidraw' skill with lessons learned here, don't over index the correction. also /conversation-logger in another subtask, 3 things in parallel please
+
+→ Response: Fanned out 3 parallel subtasks — refresh the PRD, fold Excalidraw lessons into the skill, and log this session.
+→ Action: Ran 3 subtasks; this convo-logger subtask appended Prompts 10–12. ✅
+
 <!--
   One file = one date + one stage. New calendar day or clear phase shift = new file at next {N}.
 -->
