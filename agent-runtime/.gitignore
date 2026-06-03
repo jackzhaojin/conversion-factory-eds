@@ -1,0 +1,10 @@
+# Secrets — never commit (applies to this folder and all POCs under it)
+.env
+.env.example
+.env.local
+.env.*.local
+
+# Installed deps / build output from running the reference POCs
+node_modules/
+dist/
+*.tsbuildinfo
