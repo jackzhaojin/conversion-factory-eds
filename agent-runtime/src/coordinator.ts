@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { loadConfig, RUNTIME_DIR } from './config.js';
 import { createCycle } from './cycle.js';
+import { CycleTracer } from './tracer.js';
 
 /**
  * Conversion Factory — Phase 1 entry point.
@@ -24,18 +25,20 @@ interface Cli {
   target: string;
   smoke: boolean;
   openPr: boolean;
+  worktree: boolean;
   model?: string;
   maxTurns: number;
 }
 
 function parseArgs(argv: string[]): Cli {
   const cli: Cli = {
-    target: 'hero', smoke: false, openPr: false, maxTurns: 80,
+    target: 'hero', smoke: false, openPr: false, worktree: true, maxTurns: 80,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--smoke') cli.smoke = true;
     else if (a === '--open-pr') cli.openPr = true;
+    else if (a === '--no-worktree') cli.worktree = false;
     else if (a === '--model') { cli.model = argv[i + 1]; i += 1; } else if (a.startsWith('--model=')) cli.model = a.slice('--model='.length);
     else if (a === '--max-turns') { cli.maxTurns = Number(argv[i + 1]); i += 1; } else if (a.startsWith('--max-turns=')) cli.maxTurns = Number(a.slice('--max-turns='.length));
     else if (a === '--target') { cli.target = argv[i + 1]; i += 1; } else if (a.startsWith('--target=')) cli.target = a.slice('--target='.length);
@@ -97,15 +100,24 @@ async function runSmoke(model: string, repoRoot: string): Promise<void> {
 }
 
 async function runCycle(cli: Cli, model: string, repoRoot: string, branch: string): Promise<void> {
-  const cycle = createCycle(repoRoot, cli.target, branch);
+  const cycle = createCycle(repoRoot, cli.target, { worktree: cli.worktree, branch });
   const coordinatorPrompt = readFileSync(resolve(RUNTIME_DIR, 'prompts', 'coordinator.md'), 'utf8');
 
   process.stdout.write(`${bold('Conversion Factory — Phase 1 cycle')}\n`);
   process.stdout.write(
     `cycle: ${cycle.cycleId}\n`
     + `block: ${cycle.targetBlock} · branch: ${cycle.cycleBranch} · model: ${model}\n`
+    + `cwd: ${cycle.workRoot}${cycle.worktreePath ? dim(' (isolated worktree)') : dim(' (in-place)')}\n`
     + `store: ${cycle.cycleDir}\n${'─'.repeat(64)}\n`,
   );
+
+  const tracer = new CycleTracer(cycle.cycleDir, {
+    cycleId: cycle.cycleId,
+    block: cycle.targetBlock,
+    branch: cycle.cycleBranch,
+    model,
+    cwd: cycle.workRoot,
+  });
 
   const context = [
     'Begin the Phase 1 cycle now. Use these exact values:',
@@ -114,7 +126,7 @@ async function runCycle(cli: Cli, model: string, repoRoot: string, branch: strin
     `CYCLE_DIR: ${cycle.cycleDir}`,
     `CYCLE_BRANCH: ${cycle.cycleBranch}`,
     `TARGET_BLOCK: ${cycle.targetBlock}`,
-    `REPO_ROOT: ${repoRoot}`,
+    `REPO_ROOT: ${cycle.workRoot}`,
     '',
     cli.openPr
       ? 'PR opening is ENABLED for this run: instruct pr-author to open the PR via gh if available.'
@@ -125,7 +137,7 @@ async function runCycle(cli: Cli, model: string, repoRoot: string, branch: strin
     prompt: context,
     options: {
       model,
-      cwd: repoRoot,
+      cwd: cycle.workRoot,
       settingSources: ['project'],
       systemPrompt: { type: 'preset', preset: 'claude_code', append: coordinatorPrompt },
       allowedTools: ['Task', 'Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep'],
@@ -134,9 +146,15 @@ async function runCycle(cli: Cli, model: string, repoRoot: string, branch: strin
       allowDangerouslySkipPermissions: true,
     },
   });
-  for await (const message of stream) printMessage(message);
+  for await (const message of stream) tracer.record(message);
 
-  process.stdout.write(`\n${dim(`artifacts under ${cycle.cycleDir}`)}\n`);
+  process.stdout.write(`\n${dim(`artifacts + trace under ${cycle.cycleDir}`)}\n`);
+  if (cycle.worktreePath) {
+    process.stdout.write(
+      `${dim(`worktree: ${cycle.worktreePath} (branch ${cycle.cycleBranch}) — `)}`
+      + `${dim('inspect it, then: git worktree remove --force ')}${cycle.worktreePath}\n`,
+    );
+  }
 }
 
 async function main(): Promise<void> {

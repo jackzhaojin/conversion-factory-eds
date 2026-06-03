@@ -8,6 +8,7 @@
   "scripts": {
     "cycle": "tsx src/coordinator.ts",
     "smoke": "tsx src/coordinator.ts --smoke",
+    "visual-check": "node scripts/visual-check.mjs",
     "build": "tsc",
     "start": "node dist/coordinator.js"
   },
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
+    "playwright": "^1.49.0",
     "tsx": "^4.7.0",
     "typescript": "^5.4.0"
   }

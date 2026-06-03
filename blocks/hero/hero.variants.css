@@ -1,0 +1,30 @@
+/*
+ * Conversion Factory — hero variant payload (class-gated, present-but-inert).
+ *
+ * Loaded eagerly by variant-selector.js ONLY for visitors bucketed into the
+ * challenger, before LCP paint, so no FOUC/CLS. Every rule MUST be gated on
+ * `body.variant-<name> .hero …` so it is inert for the control and cannot affect
+ * the baseline. The Builder agent extends this file per hypothesis.
+ *
+ * Convention (PRD §3.6 — "CSS toggles; JS branches"):
+ *   body.variant-<experiment-name> .hero <selector> { … }
+ *
+ * The seed rule below targets `variant-hero-cta-clarity`. It is inert until the
+ * matching experiment is set `active: true` in scripts/experimentation/registry.js,
+ * so committing this file does not change production.
+ */
+
+/* Seed example — cta-clarity lens: promote the hero CTA to one dominant affordance.
+ * This project buttonizes <strong>/<em>-wrapped links into `.button-wrapper a.button`
+ * (see decorateButtons in scripts.js), so target `.hero a.button`. */
+body.variant-hero-cta-clarity .hero a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 14px 32px;
+  font-size: var(--body-font-size-m);
+  font-weight: 700;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 25%);
+}

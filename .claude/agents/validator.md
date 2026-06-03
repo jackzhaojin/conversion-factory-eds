@@ -20,16 +20,30 @@ The Coordinator gives you **CYCLE_DIR**, **TARGET_BLOCK**, **REPO_ROOT**.
 ## Validate
 - **Lint:** run `npm run lint` from REPO_ROOT. Any error introduced by the variant
   is a hard fail.
-- **Accessibility:** reason about the variant's effect on contrast, focus order,
-  target size, and semantics. A class-gated CSS variant that only restyles is low
-  risk; a JS variant that re-wires DOM is high risk and needs explicit a11y notes.
-- **Visual regression / CLS:** confirm the variant cannot shift layout after paint
-  (it ships present-but-inert before LCP). Flag any rule that changes box size of an
+- **See it yourself (mandatory).** Do not trust the Builder's word that the variant
+  renders — verify it independently in a real browser. Ensure the dev server is up
+  (`curl -fsS http://localhost:3000/drafts/hero-demo`; if not, start
+  `npx -y @adobe/aem-cli up --no-open --html-folder drafts &` from REPO_ROOT and wait),
+  then run:
+  ```
+  node agent-runtime/scripts/visual-check.mjs --url http://localhost:3000/drafts/hero-demo \
+    --name <registry-name> --selector "<changed element>" \
+    --css /blocks/<block>/<block>.variants.css --out CYCLE_DIR
+  ```
+  Exit 0 (variant visibly differs) is required to PASS this gate; exit 1 is a hard
+  FAIL with the reason. **Read `CYCLE_DIR/variant.png` and `control.png`** and describe
+  what you actually see — the variant must show the intended change and the control
+  must look unchanged.
+- **Accessibility:** from the rendered result + computed styles, judge contrast, focus
+  order, target size (≥44px), and semantics. A class-gated CSS restyle is low risk; a
+  JS variant that re-wires DOM is high risk and needs explicit a11y notes.
+- **Visual regression / CLS:** confirm the variant cannot shift layout after paint (it
+  ships present-but-inert before LCP). Flag any rule that changes the box size of an
   above-the-fold element.
 - **Performance:** confirm payload is small and the variant adds no blocking work.
-- Lighthouse / automated a11y / screenshot diffing may be **stubbed** at Phase 1 —
-  if a tool isn't wired yet, say "not run (Phase 1 stub)" rather than inventing a
-  score. The verdict's *shape* must be real even when a check is stubbed.
+- If a heavier tool (Lighthouse, axe) genuinely isn't wired, say "not run" honestly —
+  but the browser visual check above is **never** optional. A false PASS is the worst
+  outcome here.
 
 ## Write `CYCLE_DIR/verdict.md`
 Fill `agent-runtime/templates/verdict.template.md`: one row per guardrail with

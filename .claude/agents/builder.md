@@ -40,5 +40,30 @@ The Coordinator gives you **CYCLE_DIR**, **TARGET_BLOCK**, **REPO_ROOT**.
 - Match the repo's style: ES6+, `.js` import extensions, Airbnb/stylelint-clean.
 - Run `npm run lint` from REPO_ROOT and fix anything you introduced before finishing.
 
+## You MUST see your variant render (non-negotiable)
+Writing CSS is not building. Before you report done you must look at the result in a
+real browser — a past cycle "built" a variant it never actually rendered. Do this:
+
+1. **Ensure the dev server is up.** `curl -fsS http://localhost:3000/drafts/hero-demo >/dev/null`
+   — if it fails, start it in the background from REPO_ROOT:
+   `npx -y @adobe/aem-cli up --no-open --html-folder drafts &` and wait until the curl
+   succeeds (the demo page `drafts/hero-demo.html` renders your target block + CTA).
+2. **Run the visual check** (Playwright; it screenshots control + variant and fails if
+   the variant produces an identical computed style):
+   ```
+   node agent-runtime/scripts/visual-check.mjs \
+     --url http://localhost:3000/drafts/hero-demo \
+     --name <your-registry-name> \
+     --selector "<the element your variant changes, e.g. .hero a.button>" \
+     --css /blocks/<block>/<block>.variants.css \
+     --out CYCLE_DIR
+   ```
+   (If chromium is missing: `npx playwright install chromium` once.)
+3. It must exit **0** and report the changed properties. If it exits 1 ("identical
+   computed style" or load error), your variant is not actually wired — fix the
+   selector/class until it visibly changes, then re-run. Do not report success on a
+   red check.
+
 Your final message to the Coordinator: which files you changed, the variant kind
-(CSS/JS/mixed), the registry `name` you used, and whether lint passed.
+(CSS/JS/mixed), the registry `name` you used, whether lint passed, and the
+visual-check verdict (the changed properties + that you saw `variant.png`).
