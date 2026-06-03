@@ -1,0 +1,26 @@
+{
+  "name": "conversion-factory-agent-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Conversion Factory — Phase 1 coordinator (main agent) + spoke subagents via the Claude Agent SDK (OAuth). Runs in CI/executor, never ships to the edge.",
+  "type": "module",
+  "main": "dist/coordinator.js",
+  "scripts": {
+    "cycle": "tsx src/coordinator.ts",
+    "smoke": "tsx src/coordinator.ts --smoke",
+    "build": "tsc",
+    "start": "node dist/coordinator.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.2.29",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.0"
+  }
+}

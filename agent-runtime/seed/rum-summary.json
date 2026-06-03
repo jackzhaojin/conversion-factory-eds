@@ -1,0 +1,21 @@
+{
+  "generated": "2026-06-02",
+  "source": "seed (static; the external RUM collector is out of OSS scope, PRD §3.9)",
+  "window_days": 28,
+  "note": "Phase 1 seed so the Analyst's gap analysis can run without a live collector. Replace with a real RUM export to drive measured (not reasoned) hypotheses.",
+  "blocks": {
+    "hero": {
+      "objective": "cta_click_through_rate",
+      "objective_value": 0.030,
+      "objective_percentile_vs_site": 0.28,
+      "impressions": 184230,
+      "cta_clicks": 5527,
+      "bounce_rate": 0.61,
+      "lcp_ms_p75": 2180,
+      "cls_p75": 0.04,
+      "inp_ms_p75": 120,
+      "value_per_conversion_usd": 85,
+      "notes": "Hero CTR sits in the bottom third of conversion-relevant blocks. LCP/CLS/INP are all healthy — so the headroom is affordance/clarity, not performance. A performance lens would be the wrong pick here."
+    }
+  }
+}

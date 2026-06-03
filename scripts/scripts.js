@@ -11,6 +11,7 @@ import {
   loadSections,
   loadCSS,
 } from './aem.js';
+import selectVariants from './experimentation/variant-selector.js';
 
 /**
  * Builds hero block and prepends to main in a new section.
@@ -133,6 +134,9 @@ export function decorateMain(main) {
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
+  // Conversion Factory: set experiment/variant body classes eagerly, before
+  // decorateMain + appear, so variants gate CSS/JS before LCP paint (PRD §3.6).
+  selectVariants(doc);
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);

@@ -8,3 +8,6 @@ test/*
 local-only
 ai-docs
 agent-runtime
+cycles
+*.manifest.json
+drafts

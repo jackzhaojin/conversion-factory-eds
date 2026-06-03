@@ -9,6 +9,14 @@ helix-importer-ui
 .idea
 local-only
 
+# Conversion Factory cycle outputs (the shared markdown pool is created per run).
+# Kept off main; a real cycle commits its own cycles/<id>/ on its branch when the
+# PR is opened (PRD §2.2/§4.5 — `git add -f` from the cycle branch).
+cycles/
+
 # Ensure these files are tracked
 !CLAUDE.md
 !AGENTS.md
+
+# Playwright CLI debug artifacts (local only)
+.playwright-cli/
