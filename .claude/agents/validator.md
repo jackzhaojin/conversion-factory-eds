@@ -20,16 +20,43 @@ The Coordinator gives you **CYCLE_DIR**, **TARGET_BLOCK**, **REPO_ROOT**.
 ## Validate
 - **Lint:** run `npm run lint` from REPO_ROOT. Any error introduced by the variant
   is a hard fail.
-- **Accessibility:** reason about the variant's effect on contrast, focus order,
-  target size, and semantics. A class-gated CSS variant that only restyles is low
-  risk; a JS variant that re-wires DOM is high risk and needs explicit a11y notes.
-- **Visual regression / CLS:** confirm the variant cannot shift layout after paint
-  (it ships present-but-inert before LCP). Flag any rule that changes box size of an
+- **Wiring contract (check this FIRST — a PASS here is meaningless without it).** A
+  prior cycle was marked PASS while the variant was dead code: the Builder invented
+  `agent-runtime/registry/experiments.json` and a `window.__cfExperiments` lookup that
+  nothing sets, so it never activated. Do not trust the artifacts — verify against the
+  ONE real mechanism (`registry.js` → `variant-selector.js` → `body.variant-<name>`):
+  - The active entry MUST be in `scripts/experimentation/registry.js`. Confirm it:
+    `grep -n "active: *true" scripts/experimentation/registry.js`. If the experiment is
+    not registered+active THERE, it is a **hard FAIL** no matter how good the screenshot.
+  - **No rogue activation.** `git -C REPO_ROOT diff --stat` then inspect the diff:
+    any new registry file (e.g. a JSON registry), any `window.__cfExperiments`/custom
+    flag, or block JS added for a CSS-only variant is a hard FAIL. For a CSS-only
+    variant `<block>.js` must be unchanged (`git diff --quiet -- blocks/<block>/<block>.js`).
+  - The CSS must gate on `body.variant-<name>` where `<name>` is the exact `registry.js`
+    name. A mismatch (block class, a second name) is a FAIL.
+- **See it activate yourself (mandatory).** Verify independently in a real browser, and
+  the dev server MUST serve THIS REPO_ROOT's code (or it reads stale registry/CSS).
+  `curl -fsS <url>`; if not served from here, start
+  `npx -y @adobe/aem-cli up --no-open --html-folder drafts &` from REPO_ROOT (note the
+  port) and wait. Then run — note the check now drives the real selector (no injection):
+  ```
+  node agent-runtime/scripts/visual-check.mjs --url http://localhost:<port>/drafts/hero-demo \
+    --block <TARGET_BLOCK> --selector "<changed element>" --out CYCLE_DIR
+  ```
+  PASS requires exit 0 **and** `"wiredThroughSelector": true` in the output (the page's
+  own `variant-selector.js` set `body.variant-<name>` — not an injected class). Exit 1
+  is a hard FAIL with the reason. **Read `CYCLE_DIR/variant.png` and `control.png`** and
+  describe what you actually see — variant shows the intended change, control unchanged.
+- **Accessibility:** from the rendered result + computed styles, judge contrast, focus
+  order, target size (≥44px), and semantics. A class-gated CSS restyle is low risk; a
+  JS variant that re-wires DOM is high risk and needs explicit a11y notes.
+- **Visual regression / CLS:** confirm the variant cannot shift layout after paint (it
+  ships present-but-inert before LCP). Flag any rule that changes the box size of an
   above-the-fold element.
 - **Performance:** confirm payload is small and the variant adds no blocking work.
-- Lighthouse / automated a11y / screenshot diffing may be **stubbed** at Phase 1 —
-  if a tool isn't wired yet, say "not run (Phase 1 stub)" rather than inventing a
-  score. The verdict's *shape* must be real even when a check is stubbed.
+- If a heavier tool (Lighthouse, axe) genuinely isn't wired, say "not run" honestly —
+  but the browser visual check above is **never** optional. A false PASS is the worst
+  outcome here.
 
 ## Write `CYCLE_DIR/verdict.md`
 Fill `agent-runtime/templates/verdict.template.md`: one row per guardrail with

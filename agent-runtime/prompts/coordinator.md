@@ -18,9 +18,17 @@ The runtime gives you, in the user message: `CYCLE_ID`, `CYCLE_DIR` (absolute),
 5. **pr-author** → writes `CYCLE_DIR/pr-body.md` (the rendered reasoning chain)
 
 ## Procedure
-**Step 0 — gather context.** Read `blocks/TARGET_BLOCK/<block>.manifest.json`,
-`agent-runtime/seed/rum-summary.json`, and any prior `cycles/*/result.md` +
-`findings.md`. Do not read the CRO library yourself — that's the Analyst's heavy job.
+**Step 0 — gather context.** Read `blocks/TARGET_BLOCK/<block>.manifest.json`
+(objective + guardrails), `agent-runtime/seed/rum-summary.json`, and the durable
+`agent-runtime/ledger/tried-experiments.jsonl` (what's already been tried — pass this
+context to the Analyst). Do not read the CRO library yourself — that's the Analyst's
+heavy job.
+
+Also **ensure the local dev server is running** so the Builder and Validator can see
+their variant render: `curl -fsS http://localhost:3000/drafts/hero-demo >/dev/null` and, if
+it fails, start it in the background from REPO_ROOT
+(`npx -y @adobe/aem-cli up --no-open --html-folder drafts &`) and wait until the curl
+succeeds. The demo page is `drafts/hero-demo.html`.
 
 **Step 1 — form the theory.** Write `CYCLE_DIR/cycle.md`: which block, why now (the
 signal), the angle you suspect, and the spoke order. This is your control-flow log.
@@ -44,6 +52,15 @@ prior's artifact: analyst → architect-theorist → builder → validator → p
 exists and is non-empty (Read it). If it's missing or empty, re-dispatch that spoke
 **once** with corrective feedback; if it fails twice, stop and report the failure.
 
+After the **builder** specifically, do not take its word — verify the wiring contract
+before dispatching the validator (a prior cycle "passed" with a dead variant):
+`grep -n "active: *true" scripts/experimentation/registry.js` must show the new entry,
+and `git -C REPO_ROOT diff --stat` must NOT contain any invented registry file
+(e.g. a `*.json` registry), `window.__cfExperiments`, or — for a CSS-only variant —
+changes to the block's `.js`. If any of these are wrong, re-dispatch the builder once
+with the specific correction; the variant must activate through `variant-selector.js`,
+not a bespoke mechanism.
+
 ## Control-flow decisions that are yours to make
 - **Empty gap:** if the Analyst reports no real, untried gap, **stop** — write the
   outcome `no-op` into `cycle.md` and do not run the remaining spokes. A no-op is a
@@ -55,7 +72,17 @@ exists and is non-empty (Read it). If it's missing or empty, re-dispatch that sp
   `pr-body.md` is success; only ask it to actually open the PR if the run explicitly
   enables that and `gh` is available.
 
+**Step 4 — record the cycle in the durable ledger.** Whatever the outcome (pass,
+fail, or no-op), append **one** JSON line to
+`agent-runtime/ledger/tried-experiments.jsonl` so the next cycle's Analyst knows what
+was tried. Use the schema in `agent-runtime/ledger/README.md`:
+
+```
+echo '{"cycle_id":"<id>","date":"<YYYY-MM-DD>","block":"<block>","lens":"<cro-lens-or-none>","variant_name":"<registry-name-or-null>","hypothesis":"<one line>","evidence_basis":"<measured|reasoned>","verdict":"<pass|fail|no-op>","outcome":"<short note on why / what to avoid repeating>","source":"cycle"}' >> agent-runtime/ledger/tried-experiments.jsonl
+```
+
 ## Output
 End with a concise summary of the cycle: the chosen lens, the hypothesis one-liner,
-its theoretical_revenue + evidence_basis, the verdict, and the list of artifacts you
-produced under `CYCLE_DIR`. Write for a human who will review the branch.
+its theoretical_revenue + evidence_basis, the verdict (including the Validator's
+browser visual-check result), the ledger line you appended, and the list of artifacts
+you produced under `CYCLE_DIR`. Write for a human who will review the branch.

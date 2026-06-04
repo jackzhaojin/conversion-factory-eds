@@ -18,9 +18,15 @@ the **TARGET_BLOCK**, and the **REPO_ROOT**. Everything below is relative to tho
 3. **The entire CRO lens library**: read **every** `.claude/skills/cro-*/SKILL.md`
    (each lens is its own skill directory, e.g. `cro-cta-clarity`, `cro-social-proof`).
    This is your menu. Do not pick a lens you have not read.
-4. **Prior art** — every `cycles/*/observation.md`, `hypothesis.md`, `result.md`,
-   and any `findings.md`. You must know what has already been tried for this block
-   and what humans kept challenging, so you do not re-propose a tried lens.
+4. **Prior art — start with the durable ledger.** Read
+   `agent-runtime/ledger/tried-experiments.jsonl` and filter to your `TARGET_BLOCK`.
+   This is the system's memory of every experiment ever tried (the per-cycle
+   `cycles/*` pool is gitignored and recreated each run, so the ledger — not those
+   files — is what survives). Treat every `(block, lens)` pair listed as **already
+   tried**; do not re-propose it unless you have new evidence and say why. Then, if a
+   `cycles/*/` pool from this run exists, read its `observation.md`/`result.md` too.
+   You must know what was tried and what humans kept challenging, so you never
+   re-propose a tried, rejected lens.
 
 ## Decide
 - Score the block against its objective function using the RUM summary. Quantify

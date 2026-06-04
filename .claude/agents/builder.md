@@ -19,18 +19,40 @@ The Coordinator gives you **CYCLE_DIR**, **TARGET_BLOCK**, **REPO_ROOT**.
      selector adds `body.experiment-<name>` and `body.variant-<name>` eagerly.
    - An existing seed: `blocks/<TARGET_BLOCK>/<block>.variants.css`.
 
+## The activation contract — DO NOT improvise it (this is where cycles silently fail)
+There is exactly ONE selection mechanism and you must wire into it, not reinvent it.
+`scripts/experimentation/variant-selector.js` runs eagerly, reads the active
+experiments from `scripts/experimentation/registry.js`, buckets the visitor, and sets
+`body.experiment-<name>` + `body.variant-<name>` (or `body.variant-control`), then
+`loadCSS`es the `variantCss`. Your job is only to (a) register the experiment and
+(b) write CSS gated on that body class. **A variant that renders in a screenshot but is
+not reachable through this path is dead code — and a previous cycle shipped exactly that
+(an invented `agent-runtime/registry/experiments.json` + a `window.__cfExperiments`
+lookup in `hero.js` that nothing ever sets). Never again.**
+
+**You MUST NOT:**
+- create any registry file other than `scripts/experimentation/registry.js` (no JSON
+  registry, no per-cycle registry — the JS module IS the registry);
+- read `window.__cfExperiments` or invent any other activation global/flag;
+- add activation JS to the block for a CSS-only variant (leave `<block>.js` untouched);
+- gate the CSS on anything other than `body.variant-<name>` where `<name>` is the
+  EXACT `name` you put in `registry.js` (not a block class, not a second name).
+
 ## Build (follow "CSS toggles; JS branches", PRD §3.6)
 - **CSS-only (preferred):** write/extend `blocks/<TARGET_BLOCK>/<block>.variants.css`
   with rules gated on `body.variant-<name> .<block> { … }`. Tiny, cannot throw,
-  trivial rollback. Use this for any visual/layout/affordance hypothesis.
-- **JS (only for behavioral hypotheses):** branch inside the block's decorate path
-  on `document.body.classList.contains('variant-<name>')` — execute *either* the
-  baseline *or* the variant logic; never run both. Behavioral variants raise the
-  validation bar (full a11y + visual regression).
-- **Register the experiment:** add an entry to `EXPERIMENTS` in
-  `scripts/experimentation/registry.js`:
-  `{ name:'<block>-<lens>', active:true, split:0.5, variantCss:'/blocks/<block>/<block>.variants.css' }`.
-  The `name` becomes the body-class id and the RUM tag — keep it kebab-case and stable.
+  trivial rollback. Use this for any visual/layout/affordance hypothesis. Leave
+  `<block>.js` exactly as it was.
+- **JS (only for behavioral hypotheses):** branch inside the block's existing decorate
+  path on `document.body.classList.contains('variant-<name>')` — execute *either* the
+  baseline *or* the variant logic, never both. Do not bootstrap your own experiment
+  state; the body class set by `variant-selector.js` is the only signal.
+- **Register the experiment** — add an entry keyed by block to `EXPERIMENTS` in
+  `scripts/experimentation/registry.js` and set it **active** so the selector picks it up:
+  `<block>: { name:'<block>-<lens>', active:true, split:0.5, variantCss:'/blocks/<block>/<block>.variants.css' }`.
+  The `name` becomes the body-class id and the RUM tag — kebab-case, stable, and it must
+  match the `body.variant-<name>` your CSS targets. This edit is the proof the variant is
+  wired; the visual check below will FAIL if `registry.js` has no active entry.
 
 ## Constraints
 - **Baseline must remain the fail-safe default.** Never edit baseline `<block>.css`/
@@ -40,5 +62,34 @@ The Coordinator gives you **CYCLE_DIR**, **TARGET_BLOCK**, **REPO_ROOT**.
 - Match the repo's style: ES6+, `.js` import extensions, Airbnb/stylelint-clean.
 - Run `npm run lint` from REPO_ROOT and fix anything you introduced before finishing.
 
+## You MUST verify it activates through the real selector (non-negotiable)
+Rendering is not wiring. The check below does NOT inject the class — it forces a visitor
+into the variant bucket and asserts the PAGE's own `variant-selector.js` set
+`body.variant-<name>` and that your target changed. This is the gate a previous cycle
+faked with a screenshot of dead code; it cannot be faked now.
+
+1. **Serve YOUR worktree code.** The check reads `scripts/experimentation/registry.js`
+   and the page must serve your edited registry + CSS — so run the dev server from THIS
+   REPO_ROOT (the worktree), not a stale one. `curl -fsS <url> >/dev/null`; if the demo
+   page isn't served by a server rooted here, start one from REPO_ROOT:
+   `npx -y @adobe/aem-cli up --no-open --html-folder drafts &` (note its port) and wait.
+2. **Run the check** (point `--url` at the server that serves THIS worktree):
+   ```
+   node agent-runtime/scripts/visual-check.mjs \
+     --url http://localhost:<port>/drafts/hero-demo \
+     --block <TARGET_BLOCK> \
+     --selector "<the element your variant changes, e.g. .hero a.button>" \
+     --out CYCLE_DIR
+   ```
+   (If chromium is missing: `npx playwright install chromium` once.)
+3. It must exit **0** with `"wiredThroughSelector": true` and a non-empty `changed`
+   list. Exit 1 means one of: no active experiment in `registry.js` (you didn't
+   register it / didn't set `active:true`), the page never set `body.variant-<name>`
+   (your CSS/registry name mismatch, or you tried to activate it some other way), or no
+   visible change (wrong selector). Fix the WIRING — do not work around the check, and
+   never report success on a red result.
+
 Your final message to the Coordinator: which files you changed, the variant kind
-(CSS/JS/mixed), the registry `name` you used, and whether lint passed.
+(CSS/JS/mixed), the registry `name` you registered in `scripts/experimentation/registry.js`,
+whether lint passed, and the visual-check verdict (`wiredThroughSelector` + the changed
+properties + that you saw `variant.png`).

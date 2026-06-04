@@ -49,17 +49,51 @@ works as a fallback. Optional `MODEL` overrides the default (`sonnet`).
 
 ```bash
 npm run smoke                 # cheap: verifies auth + lists discovered subagents
-npm run cycle                 # full Phase 1 cycle on the default block (hero)
+npm run cycle                 # full Phase 1 cycle on hero, in an isolated worktree
 npm run cycle -- columns      # target a different block
+npm run cycle -- hero --no-worktree    # run in-place on the current branch instead
 npm run cycle -- hero --model opus     # heavier model for the analyst-driven cycle
 npm run cycle -- hero --open-pr        # also let pr-author open the PR via gh
 npm run cycle -- hero --max-turns 120  # raise the turn ceiling
 ```
 
-Outputs land in `../cycles/<cycle-id>/`:
+Outputs land in `<work-root>/cycles/<cycle-id>/`:
 `cycle.md` (coordinator log) · `observation.md` · `hypothesis.md` · `verdict.md` ·
-`pr-body.md`, plus the variant code edits under `blocks/<block>/` and the registry
-entry in `scripts/experimentation/registry.js`.
+`pr-body.md` · **`trace.jsonl` + `trace.md`** (the run's tool/skill/cost timeline) ·
+**`control.png` + `variant.png`** (the visual check), plus the variant code edits under
+`blocks/<block>/` and the registry entry in `scripts/experimentation/registry.js`.
+
+### Isolation — per-cycle git worktree (default)
+
+`npm run cycle` cuts a throwaway worktree at `.cf-worktrees/<id>` on a fresh
+`cf/<id>` branch (from HEAD) and runs the SDK there, so spokes mutate an isolated
+copy, not your live checkout. **Commit foundation/registry changes before a cycle** —
+the worktree is cut from HEAD. Inspect it after, then
+`git worktree remove --force .cf-worktrees/<id>`. Use `--no-worktree` to run in-place
+(e.g. to pick up uncommitted edits).
+
+### Observability — the local trace
+
+Every streamed event is persisted to `cycles/<id>/trace.{jsonl,md}`, tagged by kind so
+you can answer *which CRO lens did the Analyst load* (`skill-load`) and *did the
+Builder really open a browser* (`browser`), plus per-run cost/tokens/turns. This is the
+"tracing skill and tool use" requirement (PRD §3.8).
+
+### Verification — Builder & Validator must SEE the variant
+
+Both spokes are required to render the variant in a real browser via
+`scripts/visual-check.mjs` (Playwright) against the local dev server and the demo page
+`drafts/hero-demo.html`, screenshot control + variant, and fail on an identical
+computed style — so no cycle can "build" a variant it never looked at. Prereqs:
+`npx playwright install chromium` once, and the dev server up
+(`npx -y @adobe/aem-cli up --no-open --html-folder drafts`; the coordinator starts it
+if absent). Run it standalone with `npm run visual-check -- --name <exp> --selector <sel>`.
+
+### Durable memory — the tried-experiments ledger
+
+`ledger/tried-experiments.jsonl` is what the Analyst reads to avoid re-proposing a
+tried lens (the per-cycle `cycles/*` pool is gitignored and ephemeral). The Coordinator
+appends one line per cycle. See `ledger/README.md`.
 
 ## What the agents target on the edge side
 

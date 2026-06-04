@@ -1,0 +1,47 @@
+{
+  "block": "hero",
+  "eligible": true,
+  "renders": "Full-bleed hero: background picture, h1 headline, and (when authored) a primary CTA button. The first conversion touch-point on the page.",
+  "objective": {
+    "metric": "cta_click_through_rate",
+    "direction": "maximize",
+    "baseline": 0.030,
+    "unit": "fraction",
+    "rationale": "The hero is the top-of-page conversion affordance; CTA CTR is the metric a variant must move. Source: agent-runtime/seed/rum-summary.json (replace with a live RUM export to make hypotheses 'measured')."
+  },
+  "guardrails": [
+    {
+      "id": "lcp_ms_p75",
+      "rule": "lcp_ms_p75 <= 2500",
+      "baseline": 2180,
+      "why": "Hero holds the LCP element (background image). A variant must not push LCP past the 2.5s good threshold."
+    },
+    {
+      "id": "cls_p75",
+      "rule": "cls_p75 <= 0.1",
+      "baseline": 0.04,
+      "why": "Variant CSS loads present-but-inert before paint; any rule that resizes an above-the-fold box after paint is a hard fail."
+    },
+    {
+      "id": "inp_ms_p75",
+      "rule": "inp_ms_p75 <= 200",
+      "baseline": 120,
+      "why": "A behavioral (JS) variant must not add blocking work that regresses interaction latency."
+    },
+    {
+      "id": "accessibility_score",
+      "rule": "accessibility_score >= 100",
+      "baseline": 100,
+      "why": "Contrast, focus order, target size, and semantics must not regress. A restyled CTA still needs AA contrast and a >=44px target."
+    },
+    {
+      "id": "baseline_is_failsafe",
+      "rule": "control branch renders unchanged",
+      "why": "The variant is additive and class-gated. Editing baseline hero.css/hero.js in a way that changes the control is a hard fail — the baseline is the do-no-harm default."
+    }
+  ],
+  "validation": {
+    "must_render_check": "Builder and Validator MUST load the variant in a real browser (Playwright) against the local dev server, force the variant bucket, and confirm the variant visibly renders and the control is unchanged. A variant that was never seen rendering cannot pass.",
+    "lint": "npm run lint must pass with zero errors introduced by the variant."
+  }
+}
