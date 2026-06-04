@@ -54,6 +54,23 @@ lookup in `hero.js` that nothing ever sets). Never again.**
   match the `body.variant-<name>` your CSS targets. This edit is the proof the variant is
   wired; the visual check below will FAIL if `registry.js` has no active entry.
 
+## EDS code standards (non-negotiable)
+These come from the EDS skill library this repo ships with — consult
+**building-blocks** and **code-review** (`.claude/skills/`) for depth.
+- **Mobile-first CSS**: base styles for mobile; `min-width` media queries at
+  `600px` / `900px` / `1200px`. Never mix `min-width` and `max-width`.
+- **Use the CSS custom properties** defined in `styles/styles.css` (colors, fonts,
+  spacing) instead of hardcoding values — variants must stay on-theme.
+- **Reuse the decorated DOM.** The block's decorate path already produced semantic
+  elements (`<picture>`, headings, `a.button`); restyle or reposition them — don't
+  recreate them.
+- **Button conventions in THIS repo** (`decorateButtons` in `scripts/scripts.js`):
+  CTAs are `a.button` with `.primary` / `.secondary` / `.accent` modifiers inside
+  `p.button-wrapper`. Target those — this repo does NOT use the boilerplate's
+  `.button-container`.
+- **No `!important`** without a stated justification; no global ESLint/stylelint
+  disables; semantic HTML only if you inject nodes (JS variants).
+
 ## Constraints
 - **Baseline must remain the fail-safe default.** Never edit baseline `<block>.css`/
   `.js` in a way that changes the control. The variant is additive and class-gated.
@@ -61,6 +78,8 @@ lookup in `hero.js` that nothing ever sets). Never again.**
   `styles/styles.css`, `scripts/scripts.js`, or `scripts/aem.js`.
 - Match the repo's style: ES6+, `.js` import extensions, Airbnb/stylelint-clean.
 - Run `npm run lint` from REPO_ROOT and fix anything you introduced before finishing.
+- If you need a real page beyond `drafts/hero-demo` to exercise the variant, the
+  **find-test-content** skill can locate pages containing the block.
 
 ## You MUST verify it activates through the real selector (non-negotiable)
 Rendering is not wiring. The check below does NOT inject the class — it forces a visitor

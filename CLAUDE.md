@@ -8,6 +8,8 @@ This project is based on the https://github.com/adobe/aem-boilerplate/ project a
 
 The repository provides the basic structure, blocks, and configuration needed to run a complete site with `*.aem.live` as the backend.
 
+This repo is **also the reference implementation of the Conversion Factory** — an agentic A/B-testing layer where *code is the variable* (authored content stays fixed). See [Conversion Factory](#conversion-factory-agentic-ab-layer) below and the layered CLAUDE.md files it links to.
+
 ### Key Technologies
 - Edge Delivery Services for AEM Sites (documentation at https://www.aem.live/ – search with `site:www.aem.live` to restrict web search results)
 - Vanilla JavaScript (ES6+), no transpiling, no build steps
@@ -27,10 +29,12 @@ The repository provides the basic structure, blocks, and configuration needed to
 ## Project Structure
 
 ```
-├── blocks/          # Reusable content blocks
+├── blocks/          # Reusable content blocks (see blocks/CLAUDE.md)
     └── {blockname}/   - Individual block directory
-        ├── {blockname}.js      # Block's JavaScript
-        └── {blockname}.css     # Block's styles
+        ├── {blockname}.js            # Block's JavaScript
+        ├── {blockname}.css           # Block's styles
+        ├── {blockname}.variants.css  # (opt-in) Conversion Factory class-gated variant payload
+        └── {blockname}.manifest.json # (opt-in) CF objective function + guardrails (hlxignored)
 ├── styles/          # Global styles and CSS
     ├── styles.css          # Minimal global styling and layout for your website required for LCP
     ├── lazy-styles.css     # Additional global styling and layout for below the fold/post LCP content
@@ -38,7 +42,12 @@ The repository provides the basic structure, blocks, and configuration needed to
 ├── scripts/         # JavaScript libraries and utilities
     ├── aem.js           # Core AEM Library for Edge Delivery page decoration logic (NEVER MODIFY THIS FILE)
     ├── scripts.js       # Global JavaScript utilities, main entry point for page decoration
-    └── delayed.js       # Delayed functionality such as martech loading
+    ├── delayed.js       # Delayed functionality such as martech loading
+    └── experimentation/ # CF thin foundation: registry.js + variant-selector.js (see scripts/experimentation/CLAUDE.md)
+├── agent-runtime/   # CF agentic runtime — coordinator + spokes; NEVER ships to edge (see agent-runtime/CLAUDE.md)
+├── .claude/         # Skills (EDS library + CRO lenses) and spoke agent definitions (see .claude/CLAUDE.md)
+├── drafts/          # Static test pages for local dev (--html-folder drafts); hlxignored
+├── cycles/          # Per-cycle CF artifacts (gitignored, recreated each run)
 ├── fonts/           # Web fonts
 ├── icons/           # SVG icons
 ├── head.html        # Global HTML head content
@@ -155,6 +164,38 @@ With this information, you can construct URLs for the preview environment (same 
 5. use `gh pr checks` to verify the status of code synchronization, linting, and performance tests
 6. A human reviewer will review the code, inspect the provided URL and merge the PR
 7. AEM Code Sync updates the main branch for production
+
+## Conversion Factory (agentic A/B layer)
+
+This repo layers an agentic A/B-testing system on top of the EDS site. A Coordinator
+(`agent-runtime/`) dispatches five spoke agents (`.claude/agents/`) that pick a CRO gap,
+form a hypothesis, write a class-gated code variant, validate it, and open a PR whose
+body is the rendered reasoning chain. **Content stays fixed; code is the variable** —
+this deliberately inverts the EDS-native model of author-facing block variants.
+
+**The one wiring contract** (everything depends on it — details in
+`scripts/experimentation/CLAUDE.md`): `scripts/experimentation/registry.js` declares
+experiments → `variant-selector.js` runs eagerly (before `decorateMain`), buckets the
+visitor, and sets `body.experiment-<name>` + `body.variant-<name>` → variant CSS/JS
+gates on that body class. There is no other activation mechanism; never invent one.
+
+**Layered CLAUDE.md files** — read the one for the area you are changing:
+
+| Area | File | Covers |
+|---|---|---|
+| Experiment foundation | `scripts/experimentation/CLAUDE.md` | The wiring contract, hard rules, verification |
+| Blocks | `blocks/CLAUDE.md` | Block conventions + CF opt-in (`manifest.json`, `variants.css`) |
+| Agent runtime | `agent-runtime/CLAUDE.md` | Coordinator, cycles, worktrees, visual-check, auth |
+| Skills & agents | `.claude/CLAUDE.md` | CRO lens-card rules, spoke contracts, house style |
+
+**Boundary:** only `blocks/`, `styles/`, `scripts/` (incl. `scripts/experimentation/`)
+ship to the edge. `.hlxignore` excludes `agent-runtime`, `cycles`, `drafts`, `*.md`,
+and `*.manifest.json` — keep it that way.
+
+**Key commands:** `npm run cycle [block]` (run a full agentic cycle, from
+`agent-runtime/`), `npm run smoke` (verify spoke discovery),
+`node agent-runtime/scripts/visual-check.mjs …` (prove a variant wires through the
+real selector).
 
 ## Troubleshooting
 

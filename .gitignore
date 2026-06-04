@@ -15,7 +15,7 @@ local-only
 cycles/
 
 # Per-cycle isolated git worktrees the coordinator spins up (cycle.ts). Throwaway
-# checkouts on `cf/<id>` branches — never committed from the live checkout.
+# checkouts on `cf-<id>` branches — never committed from the live checkout.
 .cf-worktrees/
 
 # Ensure these files are tracked

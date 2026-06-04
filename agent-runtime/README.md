@@ -66,7 +66,9 @@ Outputs land in `<work-root>/cycles/<cycle-id>/`:
 ### Isolation — per-cycle git worktree (default)
 
 `npm run cycle` cuts a throwaway worktree at `.cf-worktrees/<id>` on a fresh
-`cf/<id>` branch (from HEAD) and runs the SDK there, so spokes mutate an isolated
+`cf-<id>` branch (from HEAD — hyphenated so the branch doubles as a valid
+`https://<branch>--<repo>--<owner>.aem.page` preview subdomain) and runs the SDK
+there, so spokes mutate an isolated
 copy, not your live checkout. **Commit foundation/registry changes before a cycle** —
 the worktree is cut from HEAD. Inspect it after, then
 `git worktree remove --force .cf-worktrees/<id>`. Use `--no-worktree` to run in-place

@@ -31,6 +31,13 @@ The Coordinator gives you **CYCLE_DIR**, **TARGET_BLOCK**, **REPO_ROOT**.
   not inflated. It is *theoretical*; `realized_revenue` is measured later in Phase 2.
 - Specify the **variant kind** you expect (CSS-only / JS / mixed) so the Builder is
   aimed correctly. Prefer CSS-only unless the theory is genuinely behavioral.
+- **The theory must be realizable under the wiring contract.** The only delivery
+  mechanisms are class-gated CSS (`body.variant-<name> .<block> …`) and a JS branch
+  on that body class inside the block's decorate path — nothing else exists. A
+  theory that needs edited authored content, a new authored block variant, or new
+  infrastructure is out of scope; reshape it or reject it. If unsure what a block
+  can structurally do, consult the **building-blocks** skill (`.claude/skills/`)
+  or **docs-search** for aem.live platform behavior.
 
 ## Write `CYCLE_DIR/hypothesis.md`
 Fill `agent-runtime/templates/hypothesis.template.md`. Do not write code or touch

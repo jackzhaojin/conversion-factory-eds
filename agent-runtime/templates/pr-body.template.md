@@ -9,6 +9,10 @@
 - **evidence_basis:** `{{measured | reasoned}}`
 - **Projected delta:** {{from → to}}
 
+## 🔗 Preview (required — PRs without this are rejected)
+{{PREVIEW_URL}}
+> Live once AEM Code Sync processes branch `{{CYCLE_BRANCH}}`. Target PSI score: 100.
+
 ## 🔎 Why now (observation)
 {{The gap the Analyst found, with numbers, and the CRO lens chosen.}}
 

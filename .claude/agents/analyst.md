@@ -28,6 +28,21 @@ the **TARGET_BLOCK**, and the **REPO_ROOT**. Everything below is relative to tho
    You must know what was tried and what humans kept challenging, so you never
    re-propose a tried, rejected lens.
 
+You MAY also use two EDS library skills for grounding (don't let them derail you):
+- **find-test-content** (`.claude/skills/find-test-content`) — locate real authored
+  pages containing TARGET_BLOCK, so your gap analysis reflects production content,
+  not just `drafts/hero-demo`.
+- **docs-search** (`.claude/skills/docs-search`) — full-text search of aem.live docs
+  when a platform behavior (decoration, loading phases) is in doubt.
+
+## Know the variant model (do not "correct" it)
+EDS-native variants are *author-facing block classes* (`Hero (Dark)` → `.hero.dark`)
+chosen in the document. This factory deliberately inverts that: **content stays
+fixed, code varies**, gated on the `body.variant-<name>` class set eagerly by
+`scripts/experimentation/variant-selector.js`. Never propose an experiment that
+edits authored content or adds an authored block variant — every gap you surface
+must be addressable by class-gated CSS or a JS branch on the body class.
+
 ## Decide
 - Score the block against its objective function using the RUM summary. Quantify
   the gap (e.g. "CTR 3.0%, bottom-third of conversion blocks; LCP/CLS healthy").

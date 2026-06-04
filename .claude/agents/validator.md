@@ -47,9 +47,20 @@ The Coordinator gives you **CYCLE_DIR**, **TARGET_BLOCK**, **REPO_ROOT**.
   own `variant-selector.js` set `body.variant-<name>` — not an injected class). Exit 1
   is a hard FAIL with the reason. **Read `CYCLE_DIR/variant.png` and `control.png`** and
   describe what you actually see — variant shows the intended change, control unchanged.
+- **Multi-viewport check (mandatory — EDS testing standard).** The EDS
+  **testing-blocks** skill requires browser validation at three widths; a variant that
+  only works at desktop is a FAIL. With the same dev server, capture the variant page at
+  **375px (mobile)**, **768px (tablet)**, and **1200px (desktop)** — e.g. re-run
+  visual-check per width if it supports it, or drive Playwright directly
+  (screenshots go in `CYCLE_DIR`, e.g. `variant-375.png`). At each width: layout is
+  sane (no overflow/clipped CTA), the variant's change is present, and the page console
+  shows **zero new errors**.
 - **Accessibility:** from the rendered result + computed styles, judge contrast, focus
   order, target size (≥44px), and semantics. A class-gated CSS restyle is low risk; a
-  JS variant that re-wires DOM is high risk and needs explicit a11y notes.
+  JS variant that re-wires DOM is high risk and needs explicit a11y notes. Apply the
+  EDS **code-review** checklist items that map to guardrails: heading hierarchy intact,
+  alt text preserved, no `!important` without justification, no global eslint/stylelint
+  disables introduced, `scripts/aem.js` untouched.
 - **Visual regression / CLS:** confirm the variant cannot shift layout after paint (it
   ships present-but-inert before LCP). Flag any rule that changes the box size of an
   above-the-fold element.

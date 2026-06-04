@@ -8,7 +8,11 @@ export interface Cycle {
   workRoot: string;
   /** Absolute path to the shared markdown pool for this cycle. */
   cycleDir: string;
-  /** Branch the spokes commit to. A fresh `cf/<id>` branch when worktree-isolated. */
+  /**
+   * Branch the spokes commit to. A fresh `cf-<id>` branch when worktree-isolated.
+   * Hyphenated (never `cf/<id>`) so the branch is a valid aem.page subdomain label:
+   * `https://<branch>--<repo>--<owner>.aem.page/` — a `/` would break the preview URL.
+   */
   cycleBranch: string;
   targetBlock: string;
   /** Worktree path if one was created, else undefined (in-place run). */
@@ -39,7 +43,7 @@ function git(repoRoot: string, args: string): string {
  * Create the shared markdown pool for one cycle. The branch/worktree IS the store
  * (PRD §2.2) — every spoke reads & writes files under `cycleDir`.
  *
- * When `worktree` is enabled (the default), the cycle runs on a fresh `cf/<id>`
+ * When `worktree` is enabled (the default), the cycle runs on a fresh `cf-<id>`
  * branch inside an isolated git worktree under `.cf-worktrees/<id>`, so the Agent
  * SDK mutates a throwaway copy of the repo instead of the live checkout — the
  * Builder can edit, lint, and the operator can blow the whole thing away on failure
@@ -57,7 +61,7 @@ export function createCycle(
 
   if (worktree) {
     const worktreePath = resolve(repoRoot, '.cf-worktrees', cycleId);
-    const cycleBranch = `cf/${cycleId}`;
+    const cycleBranch = `cf-${cycleId}`;
     // Isolated checkout on a fresh branch cut from HEAD.
     git(repoRoot, `worktree add -b ${cycleBranch} "${worktreePath}" HEAD`);
     const cycleDir = resolve(worktreePath, 'cycles', cycleId);
