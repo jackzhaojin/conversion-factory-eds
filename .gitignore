@@ -25,5 +25,7 @@ cycles/
 # Playwright CLI debug artifacts (local only)
 .playwright-cli/
 
-# Local dev-server log started for Builder/Validator browser checks
+# Local Conversion Factory run logs (dev server, cycle output) — never committed
 .cf-devserver.log
+.cf-cycle.log
+.cf-*.log

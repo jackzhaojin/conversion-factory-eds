@@ -52,6 +52,15 @@ prior's artifact: analyst → architect-theorist → builder → validator → p
 exists and is non-empty (Read it). If it's missing or empty, re-dispatch that spoke
 **once** with corrective feedback; if it fails twice, stop and report the failure.
 
+After the **builder** specifically, do not take its word — verify the wiring contract
+before dispatching the validator (a prior cycle "passed" with a dead variant):
+`grep -n "active: *true" scripts/experimentation/registry.js` must show the new entry,
+and `git -C REPO_ROOT diff --stat` must NOT contain any invented registry file
+(e.g. a `*.json` registry), `window.__cfExperiments`, or — for a CSS-only variant —
+changes to the block's `.js`. If any of these are wrong, re-dispatch the builder once
+with the specific correction; the variant must activate through `variant-selector.js`,
+not a bespoke mechanism.
+
 ## Control-flow decisions that are yours to make
 - **Empty gap:** if the Analyst reports no real, untried gap, **stop** — write the
   outcome `no-op` into `cycle.md` and do not run the remaining spokes. A no-op is a
