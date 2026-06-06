@@ -29,3 +29,6 @@ cycles/
 .cf-devserver.log
 .cf-cycle.log
 .cf-*.log
+
+# Generated document exports (e.g. pandoc renders of the PRD) — markdown is the source of truth
+*.docx
